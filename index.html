@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Live Voting</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #111;
+  color: white;
+  text-align: center;
+}
+
+.box {
+  margin: 20px auto;
+  padding: 20px;
+  width: 80%;
+  border-radius: 10px;
+  background: #222;
+}
+
+button {
+  padding: 10px 20px;
+  border-radius: 5px;
+  background: orange;
+  border: none;
+  cursor: pointer;
+}
+
+.bar {
+  height: 20px;
+  margin-top: 10px;
+  border-radius: 10px;
+}
+
+.green { background: green; }
+.yellow { background: gold; }
+.red { background: red; }
+</style>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+</head>
+
+<body>
+
+<h1>🔥 Live Voting System</h1>
+<p>Vote only once 👇</p>
+
+<div class="box">
+  <h3>☪️ Muslim</h3>
+  <button onclick="vote('muslim')">Vote</button>
+  <div id="muslimBar" class="bar"></div>
+  <p id="muslimCount">0</p>
+</div>
+
+<div class="box">
+  <h3>🕉 Hindu</h3>
+  <button onclick="vote('hindu')">Vote</button>
+  <div id="hinduBar" class="bar"></div>
+  <p id="hinduCount">0</p>
+</div>
+
+<div class="box">
+  <h3>✝️ Christian</h3>
+  <button onclick="vote('christian')">Vote</button>
+  <div id="christianBar" class="bar"></div>
+  <p id="christianCount">0</p>
+</div>
+
+<script>
+// 🔑 Paste your Firebase config here
+var firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  databaseURL: "YOUR_DB_URL",
+  projectId: "YOUR_PROJECT"
+};
+
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database().ref("votes");
+
+// One vote per user (browser level)
+function vote(type) {
+  if(localStorage.getItem("voted")) {
+    alert("You already voted!");
+    return;
+  }
+
+  db.child(type).transaction(function(current){
+    return (current || 0) + 1;
+  });
+
+  localStorage.setItem("voted", "yes");
+}
+
+// Live update UI
+db.on("value", function(snapshot){
+  let votes = snapshot.val();
+
+  let values = Object.values(votes);
+  let max = Math.max(...values);
+  let min = Math.min(...values);
+
+  for (let key in votes) {
+    let count = votes[key];
+    document.getElementById(key + "Count").innerText = count;
+
+    let bar = document.getElementById(key + "Bar");
+    bar.style.width = "100%";
+
+    if (count === max && max !== min) {
+      bar.className = "bar green";
+    } else if (count === min && max !== min) {
+      bar.className = "bar red";
+    } else {
+      bar.className = "bar yellow";
+    }
+  }
+});
+</script>
+
+</body>
+</html>
